@@ -68,11 +68,21 @@ def _serialise(table):
     ]
 
 
-def overall_table(rows):
-    """Ranked combined table from raw result rows. Shared with the fixture
-    list, so a club's position there is the one the Form tab shows."""
+def ranked_tables(rows):
+    """Ranked overall, home-only and away-only tables from raw result rows.
+    Shared with the fixture list, so a club's position on a match card is the
+    one the Standings tab shows for the same table."""
     home_table, away_table = build_division_tables(rows)
-    return _serialise(_overall(home_table, away_table))
+    return {
+        "overall": _serialise(_overall(home_table, away_table)),
+        "home": _serialise(home_table),
+        "away": _serialise(away_table),
+    }
+
+
+def overall_table(rows):
+    """Ranked combined table from raw result rows."""
+    return ranked_tables(rows)["overall"]
 
 
 def _build_league(season_code, div_code):
@@ -89,10 +99,7 @@ def _build_league(season_code, div_code):
         league["error"] = "unavailable"
         return league
 
-    home_table, away_table = build_division_tables(rows)
-    league["overall"] = _serialise(_overall(home_table, away_table))
-    league["home"] = _serialise(home_table)
-    league["away"] = _serialise(away_table)
+    league.update(ranked_tables(rows))
     return league
 
 

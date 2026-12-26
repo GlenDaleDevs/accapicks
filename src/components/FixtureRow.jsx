@@ -12,13 +12,16 @@ function kickoffTime(iso) {
 }
 
 // In "venue" mode each side shows its own half of the record — the home team's
-// home games, the away team's away games — a different last five from overall.
+// home games, the away team's away games — a different last five from overall,
+// and its place in the Home or Away table rather than the overall one.
 function Team({ name, stats, tracker, venue, side, chip, onTeam }) {
   const byVenue = venue === "venue";
   const split = stats?.[byVenue ? side : "overall"];
+  // Falls back to the overall place until the server sends the split ones.
+  const pos = byVenue ? (stats?.[`${side}_pos`] ?? stats?.pos) : stats?.pos;
   return (
     <div className="fixture-team">
-      {stats?.pos ? <span className="fixture-pos">{stats.pos}</span> : null}
+      {pos ? <span className="fixture-pos">{pos}</span> : null}
       {onTeam ? (
         <button type="button" className="fixture-name fixture-name-tap" onClick={() => onTeam(name)}>
           {name}

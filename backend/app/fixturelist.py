@@ -25,7 +25,7 @@ from .predictionmodel import names
 from .predictionmodel.config import (CURRENT_SEASON, DIVISION_BY_CODE,
                                      TARGET_DIVISIONS)
 from .predictionmodel.footballdata import fetch_results
-from .standings import overall_table
+from .standings import overall_table, ranked_tables
 from .weekblocks import UK_TZ
 
 logger = logging.getLogger(__name__)
@@ -133,14 +133,19 @@ def _last_five(entries):
 def _team_stats(rows):
     """Per-club position and last-five trackers for one division.
 
-    {club: {"pos": int|None,
+    {club: {"pos": int|None, "home_pos": int|None, "away_pos": int|None,
             "overall": {"results": [...], "btts": [...], "over25": [...]},
             "home": {...}, "away": {...}}}
 
     Home and away are the same three trackers over that club's home-only or
     away-only matches, which is a different last five from the overall one.
     """
-    position = {row["team"]: row["pos"] for row in overall_table(rows)} if rows else {}
+    # home_pos/away_pos are the club's places in the home-only and away-only
+    # tables, shown when the fixture list is switched to Home/Away.
+    tables = ranked_tables(rows) if rows else {"overall": [], "home": [], "away": []}
+    position, home_position, away_position = (
+        {row["team"]: row["pos"] for row in tables[key]}
+        for key in ("overall", "home", "away"))
 
     history = defaultdict(list)
     for row in sorted(rows, key=lambda r: r["played_on"] or date.min):
@@ -160,6 +165,8 @@ def _team_stats(rows):
         played = history[team]
         stats[team] = {
             "pos": position.get(team),
+            "home_pos": home_position.get(team),
+            "away_pos": away_position.get(team),
             "overall": _last_five(played),
             "home": _last_five([e for e in played if e[0] == "home"]),
             "away": _last_five([e for e in played if e[0] == "away"]),
